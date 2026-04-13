@@ -1,0 +1,8 @@
+flask
+waitress
+numpy
+Pillow
+PyMuPDF
+onnxruntime
+tokenizers
+onnxtr[cpu]

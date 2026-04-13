@@ -1,0 +1,12 @@
+{
+  "add_prefix_space": true,
+  "cls_token": "<s>",
+  "errors": "replace",
+  "mask_token": "<mask>",
+  "model_max_length": 512,
+  "pad_token": "<pad>",
+  "processor_class": "LayoutLMv3Processor",
+  "sep_token": "</s>",
+  "tokenizer_class": "LayoutLMv3TokenizerFast",
+  "unk_token": "<unk>"
+}
