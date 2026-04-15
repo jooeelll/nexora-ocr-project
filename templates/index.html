@@ -526,6 +526,8 @@ nav::-webkit-scrollbar{display:none;}
   padding:16px;min-height:280px;max-height:340px;overflow-y:auto;
   display:flex;flex-direction:column;gap:10px;
 }
+.chat-history::-webkit-scrollbar{width:3px;}
+.chat-history::-webkit-scrollbar-thumb{background:var(--cyan-dim);}
 .chat-msg{padding:10px 14px;border-radius:4px;font-size:13px;line-height:1.5;}
 .chat-msg.user{
   background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.2);
@@ -563,20 +565,12 @@ nav::-webkit-scrollbar{display:none;}
   border-color:var(--cyan-dim);border-style:solid;border-width:1px 1px 0 0;border-radius:0 6px 0 0;opacity:.3;}
 
 input,textarea,select{font-family:var(--font-body);}
-
-/* Scrollbar inside demo */
-.chat-history::-webkit-scrollbar{width:3px;}
-.chat-history::-webkit-scrollbar-thumb{background:var(--cyan-dim);}
 </style>
 </head>
 <body>
 
-<!-- ══════════════════════════════════════════
-     HEADER
-══════════════════════════════════════════ -->
 <div id="header">
   <div class="header-top">
-    <!-- Logo -->
     <a class="logo-wrap" href="#" onclick="return false;">
       <div class="logo-icon">
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -590,13 +584,11 @@ input,textarea,select{font-family:var(--font-body);}
       </div>
     </a>
 
-    <!-- Center title -->
     <div class="header-center">
       <div class="header-title">Optical Character Recognition (OCR)</div>
       <div class="header-subtitle">Powered by Edge AI &nbsp;·&nbsp; Computer Vision &nbsp;·&nbsp; Deep Learning</div>
     </div>
 
-    <!-- Right badges -->
     <div class="header-right">
       <div class="status-badge">
         <div class="status-dot"></div>
@@ -611,7 +603,6 @@ input,textarea,select{font-family:var(--font-body);}
     </div>
   </div>
 
-  <!-- Credits bar -->
   <div class="header-credits">
     ⬡ CREATED BY &nbsp;<span>Joel Sudeep Chand Aravapalli</span>
     &nbsp;&amp;&nbsp;
@@ -619,10 +610,12 @@ input,textarea,select{font-family:var(--font-body);}
     &nbsp;&nbsp;|&nbsp;&nbsp; NEXORA EDGE AI PLATFORM &nbsp;|&nbsp;&nbsp; OCR INTELLIGENCE ENGINE v2.0
   </div>
 
-  <!-- Navigation -->
   <nav id="main-nav">
     <div class="nav-item active" data-section="home">
       <span class="nav-dot"></span>HOME
+    </div>
+    <div class="nav-item" data-section="what-is-ocr">
+      <span class="nav-dot"></span>WHAT IS OCR?
     </div>
     <div class="nav-item" data-section="demo">
       <span class="nav-dot"></span>LIVE DEMO
@@ -648,19 +641,14 @@ input,textarea,select{font-family:var(--font-body);}
   </nav>
 </div>
 
-<!-- ══════════════════════════════════════════
-     MAIN CONTENT
-══════════════════════════════════════════ -->
 <main>
 
-<!-- ── HOME ───────────────────────────────────────────── -->
 <section id="section-home" class="section active">
   <div class="section-header">
     <h1 class="section-title">Project Overview</h1>
     <p class="section-sub">Real-Time OCR Using Edge AI</p>
   </div>
 
-  <!-- Stats -->
   <div class="stats-row">
     <div class="stat-box"><div class="stat-val">94%</div><div class="stat-lbl">System Confidence</div></div>
     <div class="stat-box"><div class="stat-val">98%</div><div class="stat-lbl">Character Accuracy</div></div>
@@ -670,13 +658,11 @@ input,textarea,select{font-family:var(--font-body);}
     <div class="stat-box"><div class="stat-val">&lt;200<span style="font-size:12px">ms</span></div><div class="stat-lbl">Edge Latency</div></div>
   </div>
 
-  <!-- Intro text -->
   <div class="home-intro">
     The <span class="highlight">Real-Time OCR System</span> is an Edge AI-based intelligent platform designed to extract structured data from documents such as transcripts, admission forms, invoices, and ID cards using computer vision and transformer-based deep learning.<br><br>
     Running on an <span class="highlight">NVIDIA Jetson Orin Nano</span>, all processing happens locally on-device — delivering low latency, real-time performance, full privacy protection, and zero network dependency. The system leverages <span class="highlight">EasyOCR</span> for text detection and <span class="highlight">LayoutLMv3</span> for semantic key-value extraction.
   </div>
 
-  <!-- Objectives + Why Edge AI cards -->
   <div class="home-objectives-grid">
     <div class="card">
       <div class="card-icon">🎯</div>
@@ -702,20 +688,30 @@ input,textarea,select{font-family:var(--font-body);}
     </div>
   </div>
 
-  <!-- Footer note -->
   <div class="footer-note">
     ⚠ NOTE: Accuracy may vary for non-standard date formats and handwritten numerical strings.
     Results are best with high-resolution scanned PDFs at ≥300 DPI.
   </div>
 
-  <!-- Buttons -->
   <div class="home-btn-row">
     <button class="btn btn-primary" onclick="navigate('demo')">▶ TRY LIVE DEMO</button>
     <button class="btn btn-ghost" onclick="navigate('workflow')">→ VIEW WORKFLOW</button>
   </div>
 </section>
 
-<!-- ── LIVE DEMO ──────────────────────────────────────── -->
+<section id="section-what-is-ocr" class="section">
+    <div class="section-header">
+        <h1 class="section-title">What is OCR?</h1>
+        <p class="section-sub">Optical Character Recognition Explained</p>
+    </div>
+    <div class="demo-container" style="display:flex; justify-content:center; align-items:center; padding: 40px 0; background:rgba(0,0,0,0.2);">
+        <video width="85%" controls loop muted poster="static/img/video-thumbnail.jpg" style="border: 1px solid var(--border-glow); border-radius: 8px; box-shadow: var(--glow-md);">
+            <source src="{{ url_for('static', filename='videos/nexora_intro.mp4') }}" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+</section>
+
 <section id="section-demo" class="section">
   <div class="section-header">
     <h1 class="section-title">Interactive Demo</h1>
@@ -728,7 +724,6 @@ input,textarea,select{font-family:var(--font-body);}
       <span id="demo-latency" style="margin-left:auto;"></span>
     </div>
 
-    <!-- Drop Zone -->
     <div id="drop-zone" class="drop-zone" onclick="document.getElementById('file-input').click()">
       <div class="scan-overlay" id="scan-overlay">
         <div class="scan-grid">
@@ -754,13 +749,11 @@ input,textarea,select{font-family:var(--font-body);}
     </div>
     <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,.bmp,.tiff,.tif"/>
 
-    <!-- Error box -->
     <div id="error-box" class="error-box" style="display:none;">
       <span>⚠</span>
       <span id="error-msg">An error occurred during processing.</span>
     </div>
 
-    <!-- Results -->
     <div id="results-section" class="results-section">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
         <div style="font-family:var(--font-head);font-size:12px;letter-spacing:2px;color:var(--cyan);">
@@ -787,7 +780,6 @@ input,textarea,select{font-family:var(--font-body);}
         </table>
       </div>
 
-      <!-- Field confidence bars -->
       <div class="field-bars" id="field-bars"></div>
 
       <div class="footer-note" style="margin-top:14px;">
@@ -798,7 +790,6 @@ input,textarea,select{font-family:var(--font-body);}
   </div>
 </section>
 
-<!-- ── HARDWARE STACK ─────────────────────────────────── -->
 <section id="section-hardware" class="section">
   <div class="section-header">
     <h1 class="section-title">Hardware Stack</h1>
@@ -806,7 +797,6 @@ input,textarea,select{font-family:var(--font-body);}
   </div>
 
   <div class="grid-3" style="align-items:start;">
-    <!-- Jetson -->
     <div class="card hw-card" onclick="toggleHW(this)">
       <span class="expand-arrow">▼</span>
       <div class="card-icon">🧠</div>
@@ -838,7 +828,6 @@ input,textarea,select{font-family:var(--font-body);}
       </div>
     </div>
 
-    <!-- Camera -->
     <div class="card hw-card" onclick="toggleHW(this)">
       <span class="expand-arrow">▼</span>
       <div class="card-icon">📷</div>
@@ -870,7 +859,6 @@ input,textarea,select{font-family:var(--font-body);}
       </div>
     </div>
 
-    <!-- PoE Switch -->
     <div class="card hw-card" onclick="toggleHW(this)">
       <span class="expand-arrow">▼</span>
       <div class="card-icon">🔌</div>
@@ -901,7 +889,6 @@ input,textarea,select{font-family:var(--font-body);}
       </div>
     </div>
 
-    <!-- IoT Gateway -->
     <div class="card hw-card" onclick="toggleHW(this)">
       <span class="expand-arrow">▼</span>
       <div class="card-icon">🌐</div>
@@ -934,7 +921,6 @@ input,textarea,select{font-family:var(--font-body);}
   </div>
 </section>
 
-<!-- ── SOFTWARE & AI MODELS ───────────────────────────── -->
 <section id="section-software" class="section">
   <div class="section-header">
     <h1 class="section-title">Software &amp; AI Models</h1>
@@ -1040,7 +1026,7 @@ input,textarea,select{font-family:var(--font-body);}
     </div>
 
     <div class="card sw-card" onclick="toggleSW(this)">
-      <div class="card-icon">⚙️</div>
+      <div class="card-icon">🗄</div>
       <div class="card-title">ONNX Runtime</div>
       <div class="card-sub">Inference Engine</div>
       <div><span class="tag">Cross-platform</span><span class="tag">CUDA EP</span><span class="tag">FP16</span></div>
@@ -1074,7 +1060,6 @@ input,textarea,select{font-family:var(--font-body);}
   </div>
 </section>
 
-<!-- ── SYSTEM WORKFLOW ────────────────────────────────── -->
 <section id="section-workflow" class="section">
   <div class="section-header">
     <h1 class="section-title">System Workflow</h1>
@@ -1132,7 +1117,6 @@ input,textarea,select{font-family:var(--font-body);}
     </div>
   </div>
 
-  <!-- Expandable WF detail panel -->
   <div id="wf-detail" style="display:none;margin-top:24px;" class="card">
     <div id="wf-detail-title" class="card-title"></div>
     <div id="wf-detail-body" style="font-size:13px;color:var(--text-secondary);line-height:1.7;margin-top:10px;"></div>
@@ -1158,7 +1142,6 @@ input,textarea,select{font-family:var(--font-body);}
   </div>
 </section>
 
-<!-- ── USE CASES ──────────────────────────────────────── -->
 <section id="section-usecases" class="section">
   <div class="section-header">
     <h1 class="section-title">Use Cases</h1>
@@ -1166,7 +1149,6 @@ input,textarea,select{font-family:var(--font-body);}
   </div>
 
   <div class="grid-2" style="align-items:start;">
-    <!-- Featured -->
     <div class="uc-featured" style="grid-column:1/-1">
       <div class="uc-featured-badge">★ PRIMARY USE CASE</div>
       <div class="card-title" style="font-size:16px;margin-bottom:8px;">🎓 University Admission Department</div>
@@ -1234,7 +1216,6 @@ input,textarea,select{font-family:var(--font-body);}
   </div>
 </section>
 
-<!-- ── QUIZ ───────────────────────────────────────────── -->
 <section id="section-quiz" class="section">
   <div class="section-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
     <div>
@@ -1249,7 +1230,6 @@ input,textarea,select{font-family:var(--font-body);}
   <div id="quiz-container" class="quiz-card">
     <div class="quiz-progress"><div class="quiz-progress-fill" id="quiz-prog" style="width:0%"></div></div>
 
-    <!-- Questions injected by JS -->
     <div id="quiz-q-display"></div>
 
     <div class="quiz-nav">
@@ -1274,7 +1254,6 @@ input,textarea,select{font-family:var(--font-body);}
   </div>
 </section>
 
-<!-- ── LIVE AVATAR ────────────────────────────────────── -->
 <section id="section-avatar" class="section">
   <div class="section-header">
     <h1 class="section-title">Live Avatar</h1>
@@ -1282,7 +1261,6 @@ input,textarea,select{font-family:var(--font-body);}
   </div>
 
   <div class="avatar-container">
-    <!-- Avatar screen -->
     <div class="avatar-screen" id="avatar-screen">
       <div class="avatar-corner av-tl"></div>
       <div class="avatar-corner av-tr"></div>
@@ -1303,9 +1281,7 @@ input,textarea,select{font-family:var(--font-body);}
       </div>
     </div>
 
-    <!-- Chat panel -->
     <div class="avatar-chat">
-      <!-- Embed URL field -->
       <div class="card" style="padding:16px;">
         <div class="card-title" style="font-size:10px;margin-bottom:8px;">HEYGEN EMBED URL</div>
         <div style="display:flex;gap:8px;">
@@ -1333,12 +1309,8 @@ input,textarea,select{font-family:var(--font-body);}
 
 </main>
 
-<!-- Toast notification -->
 <div class="toast" id="toast"></div>
 
-<!-- ══════════════════════════════════════════
-     JAVASCRIPT
-══════════════════════════════════════════ -->
 <script>
 /* ────────────────────────────────────────
    NAVIGATION
@@ -1424,7 +1396,7 @@ const fileInput    = document.getElementById('file-input');
 const dropZone     = document.getElementById('drop-zone');
 const scanOverlay  = document.getElementById('scan-overlay');
 const resultsSection = document.getElementById('results-section');
-const resultsTbody   = document.getElementById('results-tbody');
+const resultsTbody    = document.getElementById('results-tbody');
 const errorBox       = document.getElementById('error-box');
 const errorMsg       = document.getElementById('error-msg');
 const fieldBars      = document.getElementById('field-bars');
@@ -1625,7 +1597,7 @@ function selectOption(btn, idx){
 function quizSubmit(){
   if(answered){quizNext();return;}
   const opts = document.querySelectorAll('.quiz-option');
-  const sel  = Array.from(opts).find(b=>b.classList.contains('selected'));
+  const sel   = Array.from(opts).find(b=>b.classList.contains('selected'));
   if(!sel){showToast('Select an answer first!','error');return;}
   const chosen = Array.from(opts).indexOf(sel);
   const correct = QUESTIONS[qIdx].ans;

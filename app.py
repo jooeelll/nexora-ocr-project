@@ -1,20 +1,16 @@
 """
 NEXORA OCR Backend — app.py
 Authors: Joel Sudeep Chand Aravapalli & Rohan Prasad Radder
-
-Install:
-    pip install flask flask-cors easyocr onnxruntime numpy Pillow PyMuPDF transformers
-
-Place your LayoutLMv3 model at:
-    models/layoutlmv3/model.onnx
 """
 
 import os, json, time, socket, logging, tempfile
 import numpy as np
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
+import webbrowser
+from threading import Timer
 
-# ── Optional heavy imports (graceful degradation) ──────────────────────────
+# ── Optional heavy imports ──────────────────────────
 try:
     import fitz
     HAS_FITZ = True
@@ -40,18 +36,15 @@ try:
     HAS_ORT = True
 except ImportError:
     HAS_ORT = False
-    logging.warning("onnxruntime not installed — LayoutLMv3 disabled.")
 
 try:
-    # We force the 'Fast' version directly
     from transformers import LayoutLMv3TokenizerFast
     HAS_TRANSFORMERS = True
 except ImportError:
     HAS_TRANSFORMERS = False
-    logging.warning("transformers not installed — tokenizer disabled.")
 
 # ── App setup ──────────────────────────────────────────────────────────────
-app = Flask(__name__, static_folder=".", static_url_path="")
+app = Flask(__name__)
 CORS(app)
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("nexora-ocr")
@@ -60,6 +53,13 @@ UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 MODEL_PATH    = os.path.join("models", "layoutlmv3", "model.onnx")
 TOKENIZER_NAME = os.path.join("models", "layoutlmv3")
+
+def open_browser():
+    webbrowser.open_new("http://127.0.0.1:5000")
+
+@app.route('/')
+def index():
+    return render_template('index.html')
 
 _ocr_reader = _ort_session = _tokenizer = None
 
@@ -75,19 +75,13 @@ def get_ort_session():
     global _ort_session
     if _ort_session is None and HAS_ORT and os.path.exists(MODEL_PATH):
         logger.info("Loading LayoutLMv3 ONNX session…")
-        _ort_session = ort.InferenceSession(MODEL_PATH,
-            providers=["CUDAExecutionProvider","CPUExecutionProvider"])
+        _ort_session = ort.InferenceSession(MODEL_PATH, providers=["CUDAExecutionProvider","CPUExecutionProvider"])
     return _ort_session
 
 def get_tokenizer():
     global _tokenizer
     if _tokenizer is None and HAS_TRANSFORMERS:
-        logger.info("FORCING LayoutLMv3 Fast Tokenizer from local models/layoutlmv3…")
-        # We use the specific Fast class to ensure is_split_into_words works
-        _tokenizer = LayoutLMv3TokenizerFast.from_pretrained(
-            TOKENIZER_NAME, 
-            local_files_only=True
-        )
+        _tokenizer = LayoutLMv3TokenizerFast.from_pretrained(TOKENIZER_NAME, local_files_only=True)
     return _tokenizer
 
 # ── Helpers ────────────────────────────────────────────────────────────────
@@ -115,10 +109,28 @@ def run_easyocr(image):
     reader  = get_ocr_reader()
     if reader is None: raise RuntimeError("EasyOCR not available.")
     results = reader.readtext(np.array(image), detail=1)
-    words,boxes,confs = [],[],[]
-    for box_4pt,text,conf in results:
+    
+    # --- GEOMETRIC SORTING FIX ---
+    # This forces EasyOCR to read Left-to-Right, Top-to-Bottom
+    def get_sort_keys(item):
+        box = item[0]
+        ys = [pt[1] for pt in box]
+        xs = [pt[0] for pt in box]
+        ymin = min(ys)
+        xmin = min(xs)
+        # Group text on the same horizontal line (15 pixel tolerance)
+        line_y = int(ymin // 15)
+        return (line_y, xmin)
+
+    results.sort(key=get_sort_keys)
+    # -----------------------------
+
+    words, boxes, confs = [], [], []
+    for box_4pt, text, conf in results:
         if text.strip():
-            words.append(text.strip()); boxes.append(box_4pt); confs.append(conf)
+            words.append(text.strip())
+            boxes.append(box_4pt)
+            confs.append(conf)
     return words, boxes, confs
 
 _IOB_LABELS = ["O","B-HEADER","I-HEADER","B-QUESTION","I-QUESTION","B-ANSWER","I-ANSWER"]
@@ -141,32 +153,19 @@ def run_layoutlmv3(words, norm_boxes, image):
     if session is None or tokenizer is None:
         return heuristic_labels(words)
 
-    # We use 'padding' and 'truncation' but simplify the input
-    # This format works for both Slow and Fast tokenizers
     try:
         enc = tokenizer(
-            words, 
-            boxes=norm_boxes, 
-            is_split_into_words=True,
-            return_tensors="np",
-            truncation=True, 
-            padding="max_length", 
-            max_length=512
+            words, boxes=norm_boxes, is_split_into_words=True,
+            return_tensors="np", truncation=True, padding="max_length", max_length=512
         )
     except:
-        # If the AI still fails, we use this "Smart Fallback" 
-        # instead of just returning raw data.
         logger.warning("AI Classification failed. Using Pattern-Matching Fallback.")
         return heuristic_labels(words)
 
-    # Run the AI brain
     pv = np.transpose(np.array(image.resize((224,224)).convert("RGB"), dtype=np.float32)/255.0, (2,0,1))[np.newaxis,:]
     logits = session.run(None, {"input_ids":enc["input_ids"].astype(np.int64), "attention_mask":enc["attention_mask"].astype(np.int64), "bbox":enc["bbox"].astype(np.int64), "pixel_values":pv})[0]
     
-    # Get the AI's best guess for each word
     label_ids = np.argmax(logits[0], axis=-1)
-    
-    # Map the AI labels back to your OCR words
     word_ids = enc.word_ids(batch_index=0)
     final_labels = []
     last_word_id = None
@@ -175,33 +174,10 @@ def run_layoutlmv3(words, norm_boxes, image):
             final_labels.append(int(label_ids[i]))
             last_word_id = w_id
             
-    # Make sure we have a label for every word
     while len(final_labels) < len(words): final_labels.append(0)
     return final_labels[:len(words)]
 
-# ── SUPPORT FUNCTIONS FOR DATA EXTRACTION ──
-
-_IOB_LABELS = ["O","B-HEADER","I-HEADER","B-QUESTION","I-QUESTION","B-ANSWER","I-ANSWER"]
-
-def label_id_to_name(lid):
-    return _IOB_LABELS[lid] if lid < len(_IOB_LABELS) else "O"
-
-def heuristic_labels(words):
-    """Fallback: Tries to find colons to guess what is a Question vs Answer."""
-    labels = []; prev_colon = False
-    for w in words:
-        if w.endswith(":"): 
-            labels.append(3) # B-QUESTION
-            prev_colon = True
-        elif prev_colon:     
-            labels.append(5) # B-ANSWER
-            prev_colon = False
-        else:                
-            labels.append(5) # Default to Answer
-    return labels
-
 def build_kv_pairs(words, label_ids):
-    """Pairs up words labeled as 'Questions' with words labeled as 'Answers'."""
     kv = {}; current_k = []; current_v = []
     
     def flush():
@@ -213,34 +189,23 @@ def build_kv_pairs(words, label_ids):
 
     for word, lid in zip(words, label_ids):
         name = label_id_to_name(lid)
-        if   name == "B-QUESTION": 
-            flush(); current_k = [word]
-        elif name == "I-QUESTION": 
-            current_k.append(word)
-        elif name == "B-ANSWER":   
-            current_v = [word]
-        elif name == "I-ANSWER":   
-            current_v.append(word)
+        if   name == "B-QUESTION": flush(); current_k = [word]
+        elif name == "I-QUESTION": current_k.append(word)
+        elif name == "B-ANSWER":   current_v = [word]
+        elif name == "I-ANSWER":   current_v.append(word)
     
     flush()
-    # If AI fails to find pairs, use a simple fallback
+    
     if not kv:
         kv = {"Extracted Data": " ".join(words)}
+    
+    # Smart Fallback for missing Date
+    if "Date" not in kv:
+        for i, word in enumerate(words):
+            if "date" in word.lower():
+                kv["Date"] = " ".join(words[i+1 : i+3])
+                break
     return kv
-
-def sequential_kv_fallback(words):
-    pairs={}
-    full=" ".join(words)
-    lines=full.replace(" : ",": ").split("  ")
-    for line in lines:
-        if ":" in line:
-            parts=line.split(":",1)
-            k=parts[0].strip(); v=parts[1].strip() if len(parts)>1 else ""
-            if k: pairs[k]=v
-    if not pairs and len(words)>=2:
-        for i in range(0,len(words)-1,2):
-            pairs[words[i].rstrip(":")]=words[i+1]
-    return pairs
 
 def _get_local_ip():
     try:
@@ -249,9 +214,6 @@ def _get_local_ip():
     except: return "127.0.0.1"
 
 # ── Routes ─────────────────────────────────────────────────────────────────
-@app.route("/")
-def index():
-    return send_from_directory("templates","index.html")
 
 @app.route("/health")
 def health():
@@ -261,11 +223,9 @@ def health():
 
 @app.route("/upload", methods=["POST"])
 def upload():
-    if "file" not in request.files:
-        return jsonify({"error":"No file in request."}),400
+    if "file" not in request.files: return jsonify({"error":"No file in request."}),400
     file=request.files["file"]
-    if not file.filename:
-        return jsonify({"error":"No file selected."}),400
+    if not file.filename: return jsonify({"error":"No file selected."}),400
 
     suffix=os.path.splitext(file.filename)[1].lower()
     if suffix not in {".pdf",".png",".jpg",".jpeg",".bmp",".tiff",".tif"}:
@@ -294,8 +254,10 @@ def upload():
 if __name__=="__main__":
     ip=_get_local_ip()
     print("="*55)
-    print("  NEXORA OCR Backend")
+    print("  NEXORA OCR Backend (EASYOCR ACTIVE)")
     print(f"  Local  : http://127.0.0.1:5000")
     print(f"  Network: http://{ip}:5000")
     print("="*55)
+    
+    Timer(1.5, open_browser).start()
     app.run(host="0.0.0.0",port=5000,debug=False)
