@@ -1,6 +1,18 @@
+# Security & Credentials
+*.pem
+.env
+
+# Virtual Environment & Python Cache
 venv/
 __pycache__/
-uploads/
-*.zip
+*.pyc
+
+# Large Model Weights & Archives (>100MB GitHub limit)
+models/**/*.onnx
 *.onnx
-*.mp4
+*.bin
+*.pt
+*.zip
+
+# Temporary Uploads
+uploads/
